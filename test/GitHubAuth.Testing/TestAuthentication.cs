@@ -75,5 +75,43 @@ public class TestAuthentication
         Assert.ThrowsException<ArgumentException>(() => AppAuthenticator.GetToken<long>(123456));
     }
 
+    [TestMethod]
+    public void TestGetTokenReusesValidToken()
+    {
+        long appInstallationId = 40000000;
+        var authenticator = new AppAuthenticator(Jwt) { GetClient = () => MockedClient };
+
+        // A cached token that is still valid must be returned without requesting a new one
+        authenticator.InstallationTokensInternalDictionary[appInstallationId] = new AccessToken
+        {
+            Token = "ghs_cached",
+            ExpiresAt = DateTime.UtcNow.AddMinutes(30)
+        };
+
+        var authData = authenticator.GetToken(appInstallationId);
+
+        Assert.AreEqual("ghs_cached", authData.Token);
+    }
+
+    [TestMethod]
+    public void TestGetTokenRenewsExpiredToken()
+    {
+        long appInstallationId = 40000000;
+        var authenticator = new AppAuthenticator(Jwt) { GetClient = () => MockedClient };
+
+        // A cached token that is expired must be replaced by a new one
+        authenticator.InstallationTokensInternalDictionary[appInstallationId] = new AccessToken
+        {
+            Token = "ghs_expired",
+            ExpiresAt = DateTime.UtcNow.AddMinutes(-1)
+        };
+
+        var authData = authenticator.GetToken(appInstallationId);
+
+        Assert.AreEqual("ghs_v5xXNXICdEtmQgW4nIX3RwptMsV0r402BEql", authData.Token);
+        Assert.AreEqual("ghs_v5xXNXICdEtmQgW4nIX3RwptMsV0r402BEql", authenticator.InstallationTokens[appInstallationId].Token);
+        Assert.AreEqual(1, authenticator.InstallationTokens.Count);
+    }
+
 }
 

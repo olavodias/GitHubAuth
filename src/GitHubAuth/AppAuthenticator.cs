@@ -192,7 +192,7 @@ public sealed class AppAuthenticator: IAuthenticator
 
                 // Process the response into a valid AccessToken
                 accessToken = response.Content.ReadFromJsonAsync<AccessToken>().GetAwaiter().GetResult() ?? throw new NullReferenceException("Unable to parse results from POST request");
-                InstallationTokensInternalDictionary.Add(applicationInstallationID, accessToken);
+                InstallationTokensInternalDictionary[applicationInstallationID] = accessToken;
             }
 
             if (accessToken.Token is null)
