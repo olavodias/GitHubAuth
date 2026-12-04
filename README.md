@@ -88,6 +88,10 @@ Users can retrieve the token any time by calling the `GetToken<T>(T input)` meth
 var jwt = new GitHubJwtWithRS256("path/to/pem_file.pem", "123456");
 var authenticator = new AppAuthenticator(jwt);
 
+// The authenticator calls the GitHub REST API to create the installation token.
+// If the client has no BaseAddress, "https://api.github.com" (AppAuthenticator.API_URL) is used.
+authenticator.GetClient = () => new HttpClient();
+
 // Assuming the App Installation ID is 350000
 var appInstallationId = 350000;
 var authData = authenticator.GetToken(appInstallationId);

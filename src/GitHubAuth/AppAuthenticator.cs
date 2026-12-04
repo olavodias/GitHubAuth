@@ -185,7 +185,7 @@ public sealed class AppAuthenticator: IAuthenticator
                 client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Jwt.Token);
 
                 // Performs the Post Request
-                var response = client.PostAsync($"app/installations/{applicationInstallationID}/access_tokens", null).GetAwaiter().GetResult();
+                var response = client.PostAsync(GetRequestUri(client, $"app/installations/{applicationInstallationID}/access_tokens"), null).GetAwaiter().GetResult();
 
                 if (!response.IsSuccessStatusCode)
                     throw new ArgumentException($"Unable to generate an access token for \"{applicationInstallationID}\"");
@@ -217,7 +217,7 @@ public sealed class AppAuthenticator: IAuthenticator
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Jwt.Token);
 
         // Attempt to retrieve the installations
-        var response = client.GetAsync("app/installations").GetAwaiter().GetResult();
+        var response = client.GetAsync(GetRequestUri(client, "app/installations")).GetAwaiter().GetResult();
         response.EnsureSuccessStatusCode();
 
         var listOfAppInstallations = response.Content.ReadFromJsonAsync<List<AppInstallation>>().GetAwaiter().GetResult() ?? throw new NullReferenceException("Unable to parse results from GET request");
@@ -251,5 +251,16 @@ public sealed class AppAuthenticator: IAuthenticator
         client.DefaultRequestHeaders.Add("User-Agent", nameof(AppAuthenticator));
 
         return client;
+    }
+
+    /// <summary>
+    /// Returns the URI to be used when calling an endpoint of the GitHub REST API
+    /// </summary>
+    /// <param name="client">The client that will perform the request</param>
+    /// <param name="endpoint">The relative path of the endpoint (e.g. <c>app/installations</c>)</param>
+    /// <returns>The endpoint relative to the client's <see cref="HttpClient.BaseAddress"/>, or an absolute URI based on <see cref="API_URL"/> when the client has no BaseAddress</returns>
+    private static string GetRequestUri(HttpClient client, string endpoint)
+    {
+        return client.BaseAddress is null ? $"{API_URL}/{endpoint}" : endpoint;
     }
 }
